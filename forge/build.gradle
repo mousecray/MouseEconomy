@@ -140,7 +140,7 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('compileJava', JavaCompile) {
     dependsOn tasks.named('compileMousecoreJava')
-    
+
     outputs.files(
             layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg'),
             layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json'),
@@ -168,3 +168,9 @@ def distributionJar = tasks.register('distributionJar', Jar) {
 }
 
 tasks.named('assemble') { dependsOn distributionJar }
+
+if (findProject(':Mousecore:forge') != null) {
+    tasks.withType(JavaExec).configureEach {
+        dependsOn(':Mousecore:forge:reobfJar')
+    }
+}
