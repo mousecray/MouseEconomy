@@ -10,6 +10,13 @@ authors = "${mod_authors}"
 description = '''${description}'''
 
 [[dependencies.mouseeconomy]]
+modId = "mousecore"
+mandatory = true
+versionRange = "[1.0.0-alpha,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.mouseeconomy]]
 modId = "forge"
 mandatory = true
 versionRange = "[${forge_version},)"

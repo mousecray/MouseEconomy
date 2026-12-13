@@ -12,6 +12,19 @@ println "Java: ${providers.systemProperty('java.version').get()}, " +
         "JVM: ${providers.systemProperty('java.vm.version').get()} (${providers.systemProperty('java.vendor').get()}), " +
         "Arch: ${providers.systemProperty('os.arch').get()}"
 
+sourceSets {
+    mousecore {
+        java {
+            srcDirs = []
+            destinationDirectory.set(file("${rootProject.projectDir}/../Mousecore/forge/build/classes/java/main"))
+        }
+        resources {
+            srcDirs = []
+        }
+        output.resourcesDir = file("${rootProject.projectDir}/../Mousecore/forge/build/resources/main")
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: minecraft_version
 
@@ -30,9 +43,13 @@ minecraft {
 
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg"
+
             mods {
                 create(mod_id) {
                     source sourceSets.main
+                }
+                create('mousecore') {
+                    source sourceSets.mousecore
                 }
             }
         }
@@ -47,9 +64,13 @@ minecraft {
 
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg"
+
             mods {
                 create(mod_id) {
                     source sourceSets.main
+                }
+                create('mousecore') {
+                    source sourceSets.mousecore
                 }
             }
         }
@@ -91,6 +112,8 @@ mixin {
 
     config("${mod_id}.common.mixins.json")
     config("${mod_id}.forge.mixins.json")
+    config("mousecore.common.mixins.json")
+    config("mousecore.forge.mixins.json")
 }
 
 jarJar.enable()
@@ -116,6 +139,8 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('compileJava', JavaCompile) {
+    dependsOn tasks.named('compileMousecoreJava')
+    
     outputs.files(
             layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg'),
             layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json'),
