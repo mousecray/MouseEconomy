@@ -9,6 +9,6 @@ package ru.mousecray.mouseeconomy;
 
 import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
 
-public class MouseEconomyProxy implements MouseProxy {
-    
+public class MEProxy implements MouseProxy {
+
 }

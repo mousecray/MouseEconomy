@@ -11,8 +11,8 @@ import ru.mousecray.mousecore.api.arch.MousecoreConfig;
 import ru.mousecray.mousecore.api.config.MouseConfig;
 import ru.mousecray.mousecore.api.log.MouseLogger;
 
-public class MouseEconomyConfig extends MousecoreConfig {
-    public MouseEconomyConfig(MouseLogger logger) {
+public class MRConfig extends MousecoreConfig {
+    public MRConfig(MouseLogger logger) {
         super(1, MEStaticData.MOUSEECONOMY_MOD_ID, MEStaticData.MOUSEECONOMY_MOD_ID, logger);
     }
 
