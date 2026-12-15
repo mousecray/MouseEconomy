@@ -5,10 +5,12 @@
  * **************************************************************************
  */
 
-package ru.mousecray.mouseeconomy;
+package ru.mousecray.mouseeconomy.wallet;
 
+import ru.mousecray.mousecore.api.arch.loader.common.MouseItemLoader;
 import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
+import ru.mousecray.mouseeconomy.wallet.reg.WalletItems;
 
-public class MEProxy implements MouseProxy {
-
+public class WalletProxy implements MouseProxy {
+    @Override public MouseItemLoader createItemLoader() { return new WalletItems(); }
 }

@@ -9,10 +9,21 @@ package ru.mousecray.mouseeconomy;
 
 import ru.mousecray.mousecore.api.arch.MousecoreMod;
 import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
+import ru.mousecray.mouseeconomy.main.MEProxy;
 
-public class MouseEconomy extends MousecoreMod<MRConfig> {
-    protected MouseEconomy()                     { super(MEStaticData.MOUSEECONOMY_MOD_ID); }
+import javax.annotation.Nullable;
 
-    @Override protected MouseProxy createProxy() { return new MEProxy(); }
-    @Override protected MRConfig createConfig()  { return new MRConfig(getLogger()); }
+public class MouseEconomy extends MousecoreMod<MEConfig> {
+    private static MouseEconomy instance;
+
+    protected MouseEconomy() {
+        super(MEStaticData.MOUSEECONOMY_MOD_ID);
+        instance = this;
+    }
+
+    @Nullable @Override protected MEModuleManager createModuleManager() { return new MEModuleManager(); }
+    @Override protected MouseProxy createProxy()                        { return new MEProxy(); }
+    @Override protected MEConfig createConfig()                         { return new MEConfig(); }
+
+    public static MouseEconomy getInstance()                            { return instance; }
 }
