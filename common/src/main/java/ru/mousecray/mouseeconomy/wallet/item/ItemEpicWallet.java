@@ -37,9 +37,9 @@ public class ItemEpicWallet extends ItemWallet {
             if (!level.isClientSide()) {
                 if (!(coin.getItem() instanceof ICoin) || wallet.getItem() != this) return null;
 
-                if (MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(coin).has(ItemCoin.IS_NEW)) {
+                if (MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(coin).get(ItemCoin.IS_NEW)) {
                     Random rand = new Random();
-                    if (MouseRandom.chance(rand, 10.0)) super.putCoin(level, entity, wallet, coin.copy());
+                    if (MouseRandom.chance(rand, 0.1)) super.putCoin(level, entity, wallet, coin.copy());
                 }
             }
         }

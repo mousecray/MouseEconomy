@@ -10,6 +10,7 @@ package ru.mousecray.mouseeconomy.wallet.controller;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.minecraft.nbt.NbtKey;
 import ru.mousecray.mousecore.api.utils.MouseRandom;
+import ru.mousecray.mousecore.api.utils.QuantityDistribution;
 import ru.mousecray.mouseeconomy.MEStaticData;
 import ru.mousecray.mouseeconomy.main.item.ICoin;
 import ru.mousecray.mouseeconomy.wallet.reg.WalletEffects;
@@ -59,9 +61,7 @@ public class MagicWalletController {
                     attractCoins(entity, level, 5.0);
                     break;
                 case 3:
-                    if (entity instanceof Player player) {
-                        player.giveExperienceLevels(rand.nextInt(6) + 5);
-                    }
+                    if (entity instanceof Player player) player.giveExperienceLevels(rand.nextInt(6) + 5);
                     break;
                 case 4:
                     if (entity instanceof Player player) repairRandomItem(player, level);
@@ -220,7 +220,9 @@ public class MagicWalletController {
                 Vec3      end       = new Vec3(targetPos.getX() + 0.5D, targetPos.getY() + 0.5D, targetPos.getZ() + 0.5D);
                 HitResult hitResult = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
                 if (hitResult.getType() == HitResult.Type.MISS) {
-                    level.addParticle(ParticleTypes.FLAME, targetPos.getX() + 0.5D, targetPos.getY() + 0.5D, targetPos.getZ() + 0.5D, 0.0D, 0.05D, 0.0D);
+                    if (level instanceof ServerLevel serverLevel) {
+                        serverLevel.sendParticles(ParticleTypes.FLAME, targetPos.getX() + 0.5D, targetPos.getY() + 0.5D, targetPos.getZ() + 0.5D, 10, 0.1D, 0.1D, 0.1D, 0.0D);
+                    }
                     level.playSound(null, entity.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 1.0F, 1.0F);
                     return;
                 }
@@ -307,13 +309,21 @@ public class MagicWalletController {
     }
 
     private static void spawnFakeMob(Level level, LivingEntity entity, Random rand, int radius, int attempt) {
-        int      mobType   = rand.nextInt(3);
-        BlockPos targetPos = findRandomSafePosition(level, entity, radius, attempt);
-        LivingEntity fakeMob = switch (mobType) {
-            case 0 -> new Zombie(EntityType.ZOMBIE, level);
-            case 1 -> new Skeleton(EntityType.SKELETON, level);
-            default -> new EnderMan(EntityType.ENDERMAN, level);
-        };
+        int          mobType   = rand.nextInt(3);
+        BlockPos     targetPos = findRandomSafePosition(level, entity, radius, attempt);
+        LivingEntity fakeMob;
+        switch (mobType) {
+            case 0:
+                fakeMob = new Zombie(EntityType.ZOMBIE, level);
+                break;
+            case 1:
+                fakeMob = new Skeleton(EntityType.SKELETON, level);
+                break;
+            case 2:
+            default:
+                fakeMob = new EnderMan(EntityType.ENDERMAN, level);
+                break;
+        }
         fakeMob.moveTo(targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D, 0.0F, 0.0F);
         fakeMob.setInvulnerable(true);
         MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(fakeMob).edit(tag -> KEY_FAKE_MOB.set(tag, true));
@@ -321,80 +331,87 @@ public class MagicWalletController {
         level.addFreshEntity(fakeMob);
     }
 
+    private static int rollDuration(Random rand, int base) {
+        int bonusMin = Math.round(base * 0.23F);
+        int bonusMax = Math.round(base * 0.25F);
+        return base + MouseRandom.rollInt(rand, bonusMin, bonusMax, 50.0, QuantityDistribution.FLAT_RANDOM);
+    }
+
     private static void addRandomPotionEffect(LivingEntity entity, Random rand) {
         int effectType = rand.nextInt(18);
         switch (effectType) {
             case 0:
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, rollDuration(rand, 400), 0));
                 break;
             case 1:
-                entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, rollDuration(rand, 200), 0));
                 break;
             case 2:
-                entity.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.LEVITATION, rollDuration(rand, 100), 0));
                 break;
             case 3:
-                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, rollDuration(rand, 200), 0));
                 break;
             case 4:
-                entity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.HUNGER, rollDuration(rand, 200), 0));
                 break;
             case 5:
-                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, rollDuration(rand, 300), 0));
                 break;
             case 6:
-                entity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, rollDuration(rand, 300), 0));
                 break;
             case 7:
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, rollDuration(rand, 300), 0));
                 break;
             case 8:
-                entity.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, rollDuration(rand, 400), 0));
                 break;
             case 9:
-                entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, rollDuration(rand, 200), 0));
                 break;
             case 10:
-                entity.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 400, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, rollDuration(rand, 400), 0));
                 break;
             case 11:
-                entity.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, rollDuration(rand, 400), 0));
                 break;
             case 12:
-                entity.addEffect(new MobEffectInstance(MobEffects.JUMP, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.JUMP, rollDuration(rand, 300), 0));
                 break;
             case 13:
-                entity.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.POISON, rollDuration(rand, 200), 0));
                 break;
             case 14:
-                entity.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, rollDuration(rand, 300), 0));
                 break;
             case 15:
-                entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, rollDuration(rand, 300), 0));
                 break;
             case 16:
-                entity.addEffect(new MobEffectInstance(MobEffects.LUCK, 600, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.LUCK, rollDuration(rand, 600), 0));
                 break;
             case 17:
-                entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300, 0));
+                entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, rollDuration(rand, 300), 0));
                 break;
         }
     }
 
     private static void spawnRandomParticles(Level level, LivingEntity entity, Random rand) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
         int    particleType = rand.nextInt(3);
         double x            = entity.getX();
         double y            = entity.getY() + 1.0D;
         double z            = entity.getZ();
         switch (particleType) {
             case 0:
-                level.addParticle(ParticleTypes.PORTAL, x, y, z, 0.1D, 0.1D, 0.1D);
+                serverLevel.sendParticles(ParticleTypes.PORTAL, x, y, z, 10, 0.1D, 0.1D, 0.1D, 0.0D);
                 break;
             case 1:
-                level.addParticle(ParticleTypes.FLAME, x, y, z, 0.0D, 0.05D, 0.0D);
+                serverLevel.sendParticles(ParticleTypes.FLAME, x, y, z, 10, 0.1D, 0.1D, 0.1D, 0.0D);
                 break;
             case 2:
-                level.addParticle(ParticleTypes.SMOKE, x, y, z, 0.0D, 0.05D, 0.0D);
+                serverLevel.sendParticles(ParticleTypes.SMOKE, x, y, z, 10, 0.1D, 0.1D, 0.1D, 0.0D);
                 break;
         }
     }
@@ -437,7 +454,6 @@ public class MagicWalletController {
         player.sendSystemMessage(Component.translatable("message." + MEStaticData.MOUSEECONOMY_MOD_ID + ".wallet.whisper_action_self." + messageType, player.getDisplayName()));
     }
 
-    @SuppressWarnings("unchecked")
     private static void sendRandomMessageActionOtherToPlayer(Level level, Player player, Random rand) {
         int          messageType = rand.nextInt(5) + 1;
         List<Player> players     = (List<Player>) level.players();
@@ -468,21 +484,22 @@ public class MagicWalletController {
     private static void applyLegendaryEffect(Level level, Player player, Random rand) {
         int effectType = rand.nextInt(5);
         int amplifier  = MouseRandom.chance(rand, 50.0) ? (MouseRandom.chance(rand, 50.0) ? 2 : 1) : 0;
+        int duration   = 240 + MouseRandom.rollInt(rand, Math.round(300 * 0.23F), Math.round(300 * 0.25F), 50.0, QuantityDistribution.FLAT_RANDOM);
         switch (effectType) {
             case 0:
-                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_CRAFT, 240, amplifier));
+                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_CRAFT, duration, amplifier));
                 break;
             case 1:
-                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_FISHING, 240, amplifier));
+                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_FISHING, duration, amplifier));
                 break;
             case 2:
-                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_MYTHIC, 240, amplifier));
+                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_MYTHIC, duration, amplifier));
                 break;
             case 3:
-                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_FARM_HARVEST, 240, amplifier));
+                player.addEffect(new MobEffectInstance(WalletEffects.DOUBLE_FARM_HARVEST, duration, amplifier));
                 break;
             case 4:
-                player.addEffect(new MobEffectInstance(WalletEffects.IMMORTALITY, 240, 0));
+                player.addEffect(new MobEffectInstance(WalletEffects.IMMORTALITY, duration, 0));
                 break;
         }
     }

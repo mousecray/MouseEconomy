@@ -42,12 +42,18 @@ public class LeakWalletController {
                 CoinType type = coins.get(rand.nextInt(coins.size()));
                 if (type != null) {
                     CoinValue single    = CoinValue.createSingle(type);
-                    CoinValue coinValue = provider.takeCoin(level, entity, wallet, single);
-                    if (coinValue != null && coinValue.isPositive()) {
-                        if (type instanceof NormalCoinType) normal.add(coinValue);
-                        else if (type instanceof SpecificCoinType) specific.add(coinValue);
-                        else if (type instanceof ResourceCoinType) resource.add(coinValue);
-                        else other.add(coinValue);
+                    CoinValue notEnough = provider.takeCoin(level, entity, wallet, single);
+                    if (notEnough != null) {
+                        CoinValue requested = type instanceof NormalCoinType normalType
+                                ? CoinValue.create(CoinHelper.fromTypeToBronze(normalType, single.getValue()), NormalCoinType.BRONZE)
+                                : single;
+                        CoinValue taken = requested.minus(notEnough);
+                        if (taken.isPositive()) {
+                            if (type instanceof NormalCoinType) normal.add(taken);
+                            else if (type instanceof SpecificCoinType) specific.add(taken);
+                            else if (type instanceof ResourceCoinType) resource.add(taken);
+                            else other.add(taken);
+                        }
                     }
                 }
             }

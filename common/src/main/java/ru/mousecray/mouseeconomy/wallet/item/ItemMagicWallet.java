@@ -36,9 +36,7 @@ public class ItemMagicWallet extends ItemWallet {
             if (!level.isClientSide()) {
                 if (!(coin.getItem() instanceof ICoin) || wallet.getItem() != this) return null;
 
-                if (MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(coin).has(ItemCoin.IS_NEW)) {
-                    MagicWalletController.onPutCoin(level, entity);
-                }
+                if (MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(coin).get(ItemCoin.IS_NEW)) MagicWalletController.onPutCoin(level, entity);
             }
         }
         return coinValue;
