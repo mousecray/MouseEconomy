@@ -6,6 +6,7 @@
 package ru.mousecray.mouseeconomy.main.economy;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -14,12 +15,17 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import ru.mousecray.mousecore.api.arch.utils.MouseDamageSources;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 import ru.mousecray.mousecore.api.utils.MouseMath;
 import ru.mousecray.mouseeconomy.MEStaticData;
 import ru.mousecray.mouseeconomy.main.economy.coin.NormalCoinType;
+import ru.mousecray.mouseeconomy.main.event.CoinDropEvent;
+import ru.mousecray.mouseeconomy.main.event.MEEventPipeline;
 import ru.mousecray.mouseeconomy.main.item.ItemCoin;
+import ru.mousecray.mouseeconomy.main.reg.MEDamages;
+import ru.mousecray.mouseeconomy.main.reg.MESounds;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -38,13 +44,13 @@ public class CoinHelper {
         boolean negative = value < 0;
         long    absValue = Math.abs(value);
         if (absValue < 1000) return (negative ? "-" : "") + absValue;
-        @SuppressWarnings("UnnecessaryLocalVariable") double dValue    = absValue;
-        int                                                  magnitude = (int) Math.floor(Math.log10(dValue) / 3);
-        double                                               divisor   = Math.pow(10, magnitude * 3);
-        double                                               shortened = dValue / divisor;
-        DecimalFormat                                        df        = new DecimalFormat("#.###");
-        String                                               formatted = df.format(shortened);
-        String                                               suffix    = SUFFIXES[magnitude - 1];
+        double        dValue    = absValue;
+        int           magnitude = (int) Math.floor(Math.log10(dValue) / 3);
+        double        divisor   = Math.pow(10, magnitude * 3);
+        double        shortened = dValue / divisor;
+        DecimalFormat df        = new DecimalFormat("#.###");
+        String        formatted = df.format(shortened);
+        String        suffix    = SUFFIXES[magnitude - 1];
         return (negative ? "-" : "") + formatted + suffix;
     }
 
@@ -53,13 +59,13 @@ public class CoinHelper {
         boolean negative = value < 0;
         long    absValue = Math.abs(value);
         if (absValue < 1000) return (negative ? "-" : "") + absValue;
-        @SuppressWarnings("UnnecessaryLocalVariable") double dValue    = absValue;
-        int                                                  magnitude = (int) Math.floor(Math.log10(dValue) / 3);
-        double                                               divisor   = Math.pow(10, magnitude * 3);
-        double                                               shortened = dValue / divisor;
-        DecimalFormat                                        df        = new DecimalFormat("#.##");
-        String                                               formatted = df.format(shortened);
-        String                                               suffix    = SUFFIXES[magnitude - 1];
+        double        dValue    = absValue;
+        int           magnitude = (int) Math.floor(Math.log10(dValue) / 3);
+        double        divisor   = Math.pow(10, magnitude * 3);
+        double        shortened = dValue / divisor;
+        DecimalFormat df        = new DecimalFormat("#.##");
+        String        formatted = df.format(shortened);
+        String        suffix    = SUFFIXES[magnitude - 1];
         return (negative ? "-" : "") + formatted + suffix;
     }
 
@@ -68,25 +74,28 @@ public class CoinHelper {
         boolean negative = value < 0;
         long    absValue = Math.abs(value);
         if (absValue < 1000) return (negative ? "-" : "") + absValue;
-        @SuppressWarnings("UnnecessaryLocalVariable") double dValue    = absValue;
-        int                                                  magnitude = (int) Math.floor(Math.log10(dValue) / 3);
-        double                                               divisor   = Math.pow(10, magnitude * 3);
-        double                                               shortened = dValue / divisor;
-        DecimalFormat                                        df        = new DecimalFormat("#.#");
-        String                                               formatted = df.format(shortened);
-        String                                               suffix    = SUFFIXES[magnitude - 1];
+        double        dValue    = absValue;
+        int           magnitude = (int) Math.floor(Math.log10(dValue) / 3);
+        double        divisor   = Math.pow(10, magnitude * 3);
+        double        shortened = dValue / divisor;
+        DecimalFormat df        = new DecimalFormat("#.#");
+        String        formatted = df.format(shortened);
+        String        suffix    = SUFFIXES[magnitude - 1];
         return (negative ? "-" : "") + formatted + suffix;
     }
 
-    @SuppressWarnings({ "DuplicateBranchesInSwitch", "UnnecessaryDefault" })
     public static float getDifficultyMultiplier(Difficulty difficulty) {
-        return switch (difficulty) {
-            case PEACEFUL -> 0.25f;
-            case EASY -> 0.5f;
-            case HARD -> 1.5f;
-            case NORMAL -> 1.0f;
-            default -> 1.0f;
-        };
+        switch (difficulty) {
+            case PEACEFUL:
+                return 0.25f;
+            case EASY:
+                return 0.5f;
+            case HARD:
+                return 1.5f;
+            case NORMAL:
+            default:
+                return 1.0f;
+        }
     }
 
     public static void dropInWorld(Level level, DamageSource cause, LivingEntity entity,
@@ -162,12 +171,10 @@ public class CoinHelper {
         }
 
         Entity trueSource = cause.getEntity();
-        // TODO:
-        // CoinDropEvent coinDropEvent = MPEventPipeline.instance().fireCoinDropEvent(
-        //         trueSource instanceof Player ? ((Player) trueSource) : null, entity, cause, finalCoins
-        // );
-        // if (coinDropEvent.isCanceled() || finalCoins.isEmpty()) return;
-        if (finalCoins.isEmpty()) return;
+        CoinDropEvent coinDropEvent = MEEventPipeline.instance().fireCoinDropEvent(
+                trueSource instanceof Player player ? player : null, entity, cause, finalCoins
+        );
+        if (coinDropEvent.isCanceled() || finalCoins.isEmpty()) return;
 
         for (CoinValue finalCoin : finalCoins) {
             ItemStack stack = new ItemStack(finalCoin.getType().getItem(), finalCoin.getAsInt());
@@ -175,8 +182,7 @@ public class CoinHelper {
             capturedDrops.add(new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), stack));
         }
 
-        // TODO: DamageSource dropSource = MouseDamageSources.of(level, MEDamages.ON_DROPPED_COIN);
-        DamageSource dropSource  = cause;
+        DamageSource dropSource  = MouseDamageSources.of(level, MEDamages.ON_DROPPED_COIN_KEY, trueSource);
         int          i           = PlatformHelper.getInstance().getLootingLevel(entity, trueSource, dropSource);
         boolean      recentlyHit = entity.getKillCredit() instanceof Player;
         if (!PlatformHelper.getInstance().fireLivingDrops(entity, dropSource, capturedDrops, i, recentlyHit)) {
@@ -191,16 +197,20 @@ public class CoinHelper {
                 );
                 item.setPickUpDelay(40);
                 if (playSound) {
-                    // TODO: level.playSound(null, entity.blockPosition(), MESounds.COIN_DROP, SoundSource.PLAYERS, 1f, 1f + (rand.nextFloat() - 0.5f));
+                    level.playSound(null, entity.blockPosition(), MESounds.COIN_DROP, SoundSource.PLAYERS, 1.0F, 1.0F + (rand.nextFloat() - 0.5F));
                 }
                 level.addFreshEntity(item);
             }
         }
     }
 
-    public static long fromBronzeToType(NormalCoinType toType, long bronze)  { return bronze / DIVISORS[toType.getID()]; }
+    public static long fromBronzeToType(NormalCoinType toType, long bronze) {
+        return bronze / DIVISORS[toType.getID()];
+    }
 
-    public static long fromTypeToBronze(NormalCoinType fromType, long value) { return value * DIVISORS[fromType.getID()]; }
+    public static long fromTypeToBronze(NormalCoinType fromType, long value) {
+        return value * DIVISORS[fromType.getID()];
+    }
 
     public static NormalCoinType getMaxCoin(long bronze) {
         for (int i = COIN_TYPES.length - 1; i >= 0; --i) {

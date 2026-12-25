@@ -9,17 +9,20 @@ package ru.mousecray.mouseeconomy.main.item;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import ru.mousecray.mousecore.api.arch.content.ItemBuilder;
 import ru.mousecray.mousecore.api.arch.content.MouseItem;
+import ru.mousecray.mousecore.api.arch.content.build.ItemBuilder;
+import ru.mousecray.mousecore.api.arch.content.build.MCContext;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.minecraft.nbt.NbtKey;
 import ru.mousecray.mouseeconomy.MEStaticData;
 import ru.mousecray.mouseeconomy.main.economy.coin.CoinType;
 import ru.mousecray.mouseeconomy.main.reg.MECreativeTabs;
+import ru.mousecray.mouseeconomy.main.reg.MESounds;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Random;
@@ -32,14 +35,14 @@ public class ItemCoin extends MouseItem implements ICoin {
     private final CoinType type;
 
     public ItemCoin(CoinType type) {
-        super(type);
+        super(MCContext.create(type).build());
         this.type = type;
     }
 
     @Override
-    public void createProperties(ItemBuilder b, Object... args) {
+    public void createProperties(ItemBuilder b, MCContext context) {
         b.setMaxStackSize(64);
-        b.setRarity(((CoinType) args[0]).getRarity());
+        b.setRarity(context.get(CoinType.class).getRarity());
         b.setCreativeTab(MECreativeTabs.ME_MAIN_TAB);
     }
 
@@ -53,17 +56,17 @@ public class ItemCoin extends MouseItem implements ICoin {
 
         MouseNbt.forMod(MEStaticData.MOUSEECONOMY_MOD_ID).on(stack).remove(IS_NEW);
 
-        // TODO: level.playSound(null, entity.blockPosition(), MESounds.COIN_PICKUP, SoundSource.PLAYERS, 1F, 1f + (rand.nextFloat() - 0.5f));
+        level.playSound(null, entity.blockPosition(), MESounds.COIN_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F + (rand.nextFloat() - 0.5F));
 
         if (level.isClientSide()) return;
-        if (entity instanceof ServerPlayer) {
-            // TODO: METriggers.GET_COIN.trigger((ServerPlayer) entity, CoinValue.create(stack.getCount(), ((ICoin) item).getCoinType()));
+        if (entity instanceof ServerPlayer player) {
+            // TODO: METriggers.GET_COIN.trigger(player, CoinValue.create(stack.getCount(), ((ICoin) item).getCoinType()));
         }
     }
 
     @Override
     public void onToss(Level level, Entity entity, ItemStack stack, Random rand) {
-        // TODO: level.playSound(null, entity.blockPosition(), MESounds.COIN_DROP, SoundSource.PLAYERS, 1F, 1f + (rand.nextFloat() - 0.5f));
+        level.playSound(null, entity.blockPosition(), MESounds.COIN_DROP, SoundSource.PLAYERS, 1.0F, 1.0F + (rand.nextFloat() - 0.5F));
     }
 
     @Override
