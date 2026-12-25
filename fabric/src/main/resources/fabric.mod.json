@@ -19,6 +19,7 @@
   },
   "mixins": [
   ],
+  "accessWidener": "META-INF/accesswidener.accesswidener",
   "depends": {
     "fabricloader": ">=0.14",
     "fabric": "*",

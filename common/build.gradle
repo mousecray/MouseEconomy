@@ -13,9 +13,14 @@ tasks.withType(JavaCompile).configureEach {
 minecraft {
     mappings channel: 'official', version: minecraft_version
 
-    def at = file('src/main/resources/META-INF/accesstransformer.cfg')
-    if (at.exists()) {
-        accessTransformer = at
+    def atFiles = []
+    def selfAt = file("${rootProject.projectDir}/common/src/main/resources/META-INF/accesstransformer.cfg")
+    if (selfAt.exists()) atFiles.add(selfAt)
+    def coreAt = file("${rootProject.projectDir}/../Mousecore/common/src/main/resources/META-INF/accesstransformer.cfg")
+    if (coreAt.exists() && coreAt.canonicalPath != selfAt.canonicalPath) atFiles.add(coreAt)
+    atFiles.sort { a, b -> a.canonicalPath <=> b.canonicalPath }
+    if (!atFiles.isEmpty()) {
+        accessTransformers.from(atFiles)
     }
 }
 
