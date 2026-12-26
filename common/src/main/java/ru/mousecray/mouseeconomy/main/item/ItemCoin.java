@@ -20,9 +20,11 @@ import ru.mousecray.mousecore.api.arch.content.build.MCContext;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.minecraft.nbt.NbtKey;
 import ru.mousecray.mouseeconomy.MEStaticData;
+import ru.mousecray.mouseeconomy.main.economy.CoinValue;
 import ru.mousecray.mouseeconomy.main.economy.coin.CoinType;
 import ru.mousecray.mouseeconomy.main.reg.MECreativeTabs;
 import ru.mousecray.mouseeconomy.main.reg.MESounds;
+import ru.mousecray.mouseeconomy.main.reg.METriggers;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Random;
@@ -59,9 +61,7 @@ public class ItemCoin extends MouseItem implements ICoin {
         level.playSound(null, entity.blockPosition(), MESounds.COIN_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F + (rand.nextFloat() - 0.5F));
 
         if (level.isClientSide()) return;
-        if (entity instanceof ServerPlayer player) {
-            // TODO: METriggers.GET_COIN.trigger(player, CoinValue.create(stack.getCount(), ((ICoin) item).getCoinType()));
-        }
+        if (entity instanceof ServerPlayer player) METriggers.GET_COIN.trigger(player, CoinValue.create(stack.getCount(), ((ICoin) item).getCoinType()));
     }
 
     @Override

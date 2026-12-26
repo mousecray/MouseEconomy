@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import ru.mousecray.mousecore.api.arch.utils.MouseDamageSources;
+import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
 import ru.mousecray.mousecore.api.utils.MouseRandom;
 import ru.mousecray.mouseeconomy.main.economy.CoinHelper;
 import ru.mousecray.mouseeconomy.main.economy.CoinValue;
@@ -58,6 +59,9 @@ public class LeakWalletController {
                 }
             }
 
+            if (normal.isEmpty() && specific.isEmpty() && resource.isEmpty() && other.isEmpty()) return;
+
+            MouseAnchors.flush(entity);
             DamageSource damageSource = MouseDamageSources.of(level, MEDamages.ON_DROPPED_COIN_KEY, entity);
             CoinHelper.dropInWorld(
                     level, damageSource, entity, rand,

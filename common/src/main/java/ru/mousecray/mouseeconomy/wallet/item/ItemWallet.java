@@ -37,14 +37,13 @@ import ru.mousecray.mouseeconomy.main.item.ICoin;
 import ru.mousecray.mouseeconomy.main.reg.MECreativeTabs;
 import ru.mousecray.mouseeconomy.wallet.capacity.WalletCapacity;
 import ru.mousecray.mouseeconomy.wallet.nbt.WalletNBTPipeline;
+import ru.mousecray.mouseeconomy.wallet.reg.WalletTriggers;
 import ru.mousecray.mouseeconomy.wallet.type.WalletType;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
 
-@ParametersAreNonnullByDefault
 public class ItemWallet extends MouseItem implements IWallet {
     private final           WalletType             type;
     @Nullable private final WalletType             leakType;
@@ -68,8 +67,12 @@ public class ItemWallet extends MouseItem implements IWallet {
 
     @Nonnull
     @Override
-    public CoinValue getCapacity(CoinType type) {
-        for (WalletCapacity<?> capacity : capacities) if (capacity.isCoinSupported(type)) return CoinValue.create(capacity.getCapacity(type), type);
+    public CoinValue getCapacity(@Nonnull CoinType type) {
+        for (WalletCapacity<?> capacity : capacities) {
+            if (capacity.isCoinSupported(type)) {
+                return CoinValue.create(capacity.getCapacity(type), type);
+            }
+        }
         return CoinValue.createEmpty(type);
     }
 
@@ -155,7 +158,7 @@ public class ItemWallet extends MouseItem implements IWallet {
             result = CoinValue.createEmpty(coinType);
         }
 
-        if (!level.isClientSide() && entity instanceof ServerPlayer) {
+        if (!level.isClientSide() && entity instanceof ServerPlayer serverPlayer) {
             boolean        isFull    = true;
             List<CoinType> coinTypes = walletPipe.loadAllBalanceTypes();
             for (CoinType finalBalType : coinTypes) {
@@ -174,7 +177,7 @@ public class ItemWallet extends MouseItem implements IWallet {
             }
 
             if (isFull) {
-                // TODO: METriggers.FULL_WALLET.trigger((ServerPlayer) entity, getWalletType());
+                WalletTriggers.FULL_WALLET.trigger(serverPlayer, getWalletType());
             }
         }
 
