@@ -12,6 +12,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import ru.mousecray.mousecore.api.minecraft.achor.MouseAnchors;
 import ru.mousecray.mousecore.api.utils.MouseMath;
@@ -32,7 +33,10 @@ import java.util.*;
 
 public class WalletCoinHandler {
     public static void onPlayerDrops(Player player, DamageSource source, Collection<ItemEntity> drops) {
-        Level     level       = player.level();
+        Level level = player.level();
+        if (level.isClientSide()) return;
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+
         ItemStack walletStack = WalletInventory.getEquippedWallet(player);
         if (walletStack.isEmpty() || !(walletStack.getItem() instanceof IWallet wallet)) return;
 

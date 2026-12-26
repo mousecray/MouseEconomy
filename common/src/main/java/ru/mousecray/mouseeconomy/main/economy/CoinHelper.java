@@ -15,6 +15,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import ru.mousecray.mousecore.api.arch.event.MouseEventBus;
 import ru.mousecray.mousecore.api.arch.utils.MouseDamageSources;
 import ru.mousecray.mousecore.api.minecraft.nbt.MouseNbt;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
@@ -22,7 +23,6 @@ import ru.mousecray.mousecore.api.utils.MouseMath;
 import ru.mousecray.mouseeconomy.MEStaticData;
 import ru.mousecray.mouseeconomy.main.economy.coin.NormalCoinType;
 import ru.mousecray.mouseeconomy.main.event.CoinDropEvent;
-import ru.mousecray.mouseeconomy.main.event.MEEventPipeline;
 import ru.mousecray.mouseeconomy.main.item.ItemCoin;
 import ru.mousecray.mouseeconomy.main.reg.MEDamages;
 import ru.mousecray.mouseeconomy.main.reg.MESounds;
@@ -85,17 +85,12 @@ public class CoinHelper {
     }
 
     public static float getDifficultyMultiplier(Difficulty difficulty) {
-        switch (difficulty) {
-            case PEACEFUL:
-                return 0.25f;
-            case EASY:
-                return 0.5f;
-            case HARD:
-                return 1.5f;
-            case NORMAL:
-            default:
-                return 1.0f;
-        }
+        return switch (difficulty) {
+            case PEACEFUL -> 0.25f;
+            case EASY -> 0.5f;
+            case HARD -> 1.5f;
+            default -> 1.0f;
+        };
     }
 
     public static void dropInWorld(Level level, DamageSource cause, LivingEntity entity,
@@ -105,6 +100,8 @@ public class CoinHelper {
                                    boolean isNew,
                                    boolean playSound
     ) {
+        if (level.isClientSide()) return;
+
         ArrayList<ItemEntity> capturedDrops = new ArrayList<>();
 
         NonNullList<CoinValue> finalCoins = NonNullList.create();
@@ -171,9 +168,9 @@ public class CoinHelper {
         }
 
         Entity trueSource = cause.getEntity();
-        CoinDropEvent coinDropEvent = MEEventPipeline.instance().fireCoinDropEvent(
+        CoinDropEvent coinDropEvent = MouseEventBus.post(new CoinDropEvent(
                 trueSource instanceof Player player ? player : null, entity, cause, finalCoins
-        );
+        ));
         if (coinDropEvent.isCanceled() || finalCoins.isEmpty()) return;
 
         for (CoinValue finalCoin : finalCoins) {

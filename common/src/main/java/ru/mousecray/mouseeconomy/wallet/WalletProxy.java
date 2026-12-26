@@ -11,23 +11,14 @@ import ru.mousecray.mousecore.api.arch.loader.common.*;
 import ru.mousecray.mousecore.api.arch.proxy.MouseProxy;
 import ru.mousecray.mousecore.api.platform.PlatformHelper;
 import ru.mousecray.mouseeconomy.main.event.MEEventPipeline;
-import ru.mousecray.mouseeconomy.wallet.eventhandler.*;
+import ru.mousecray.mouseeconomy.wallet.eventhandler.WalletClientSlotHandler;
+import ru.mousecray.mouseeconomy.wallet.eventhandler.WalletEventLoader;
+import ru.mousecray.mouseeconomy.wallet.eventhandler.WalletSlotHandler;
 import ru.mousecray.mouseeconomy.wallet.reg.*;
 
 public class WalletProxy implements MouseProxy {
     public WalletProxy() {
-        MEEventPipeline pipeline = MEEventPipeline.instance();
-        pipeline.registerCoinDropListener(PotionEffectHandler::onDropCoin);
-        pipeline.registerCoinPickupListener(WalletCoinHandler::onPickupCoin);
-        pipeline.registerPlayerCoinDropListener(WalletCoinHandler::onPlayerDrops);
-        pipeline.registerInventoryMenuInitListener(WalletSlotHandler::onInventoryMenuInit);
-        pipeline.registerPlayerAttackListener(MagicWalletHandler::onPlayerAttack);
-        pipeline.registerMobAttackListener(MagicWalletHandler::onMobAttack);
-        pipeline.registerPlayerCraftingListener(PotionEffectHandler::onPlayerCrafting);
-        pipeline.registerPlayerFishingListener(PotionEffectHandler::onPlayerFishing);
-        pipeline.registerPlayerHarvestFarmListener(PotionEffectHandler::onPlayerHarvestFarm);
-        pipeline.registerPlayerDeathListener(PotionEffectHandler::onPlayerDeath);
-        pipeline.registerPlayerTickListener(WalletSlotHandler::onPlayerTick);
+        MEEventPipeline.instance().registerInventoryMenuInitListener(WalletSlotHandler::onInventoryMenuInit);
 
         if (PlatformHelper.getInstance().isClientSide()) WalletClientSlotHandler.init();
     }
@@ -37,4 +28,5 @@ public class WalletProxy implements MouseProxy {
     @Override public MouseEffectLoader createEffectLoader()   { return new WalletEffects(); }
     @Override public MousePacketLoader createPacketLoader()   { return new WalletPackets(); }
     @Override public MouseTriggerLoader createTriggerLoader() { return new WalletTriggers(); }
+    @Override public MouseEventLoader createEventLoader()     { return new WalletEventLoader(); }
 }

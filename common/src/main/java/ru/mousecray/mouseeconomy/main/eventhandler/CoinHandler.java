@@ -32,7 +32,6 @@ import ru.mousecray.mouseeconomy.main.economy.coin.CoinType;
 import ru.mousecray.mouseeconomy.main.economy.coin.NormalCoinType;
 import ru.mousecray.mouseeconomy.main.economy.coin.ResourceCoinType;
 import ru.mousecray.mouseeconomy.main.economy.coin.SpecificCoinType;
-import ru.mousecray.mouseeconomy.main.event.MEEventPipeline;
 import ru.mousecray.mouseeconomy.main.item.ICoin;
 import ru.mousecray.mouseeconomy.main.item.ItemCoin;
 import ru.mousecray.mouseeconomy.main.reg.MEDamages;
@@ -94,7 +93,7 @@ public class CoinHandler {
         }
     }
 
-    public static void onPlayerDrops(Player player, DamageSource source, Collection<ItemEntity> drops) {
+    public static void onPlayerDrops(Player player, Collection<ItemEntity> drops) {
         Random rand = new Random();
         for (ItemEntity itemEntity : drops) {
             ItemStack stack = itemEntity.getItem();
@@ -102,11 +101,6 @@ public class CoinHandler {
                 coin.onDropWhenDeath(player.level(), player, stack, rand);
             }
         }
-
-        Level level = player.level();
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
-
-        MEEventPipeline.instance().firePlayerCoinDrop(player, source, drops);
     }
 
     public static void onThrowCoin(Player player, ItemEntity entityItem) {
@@ -124,10 +118,6 @@ public class CoinHandler {
         ItemStack stack = entityItem.getItem();
         Item      item  = stack.getItem();
         if (!(item instanceof ICoin coin)) return false;
-
-        if (MEEventPipeline.instance().fireCoinPickup(player, entityItem)) {
-            return true;
-        }
 
         return deliverCoinStacksToInventory(player, entityItem, stack, coin, Collections.singletonList(stack.copy()), new Random());
     }
